@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مساعد الجوازات الآلي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* Import a Google Font that supports Arabic well */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+        :root {
+            --primary-color: #00853D;
+            --secondary-color: #005229;
+            --background-color: #f5f5f5;
+            --surface-color: #FFFFFF;
+            --text-primary: #212529;
+            --text-secondary: #5a646c;
+            --font-family: 'Cairo', sans-serif;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--background-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 0;
+            direction: rtl;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 850px;
+            background-color: var(--surface-color);
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-header {
+            background: var(--secondary-color);
+            color: white;
+            padding: 10px 20px;
+            text-align: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .header-logo {
+            height: 50px;
+            width: auto;
+        }
+
+        .chat-header h2 {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        .header-date {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.8em;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #F8F9FA;
+            position: relative;
+        }
+        
+        .chat-messages::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('https://www.gdp.gov.sa/Style%20Library/Items/images/main-logo-white.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 250px;
+            opacity: 0.05;
+        }
+
+        .chat-messages::-webkit-scrollbar { width: 8px; }
+        .chat-messages::-webkit-scrollbar-track { background: #f1f1f1; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+        .message {
+            display: flex;
+            margin-bottom: 20px;
+            max-width: 85%;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s forwards;
+            position: relative;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        .bot-message { align-self: flex-start; }
+
+        .message-content {
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.7;
+            background-color: var(--surface-color);
+            border: 1px solid #E9ECEF;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .message-header { font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+        .message-body { color: var(--text-secondary); }
+        .message-body a { color: var(--primary-color); text-decoration: none; font-weight: 600; }
+        .message-body a:hover { text-decoration: underline; }
+
+        .message-footer {
+            margin-top: 12px; padding-top: 10px; border-top: 1px dashed #ced4da;
+            font-size: 0.9em; color: var(--primary-color); display: flex;
+            align-items: center; font-weight: 600; cursor: pointer;
+        }
+        .message-footer .fa-volume-up, .message-footer .fa-spinner { margin-left: 10px; transition: color 0.3s, transform 0.3s; }
+        .message-footer .fa-volume-up.speaking { color: #28a745; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .fa-spinner { animation: fa-spin 1.5s linear infinite; }
+
+        .timestamp { font-size: 0.75em; color: #999; margin-top: 5px; text-align: right; }
+
+        .typing-indicator { display: flex; align-items: center; margin-bottom: 15px; position: relative; }
+        .typing-indicator span { height: 8px; width: 8px; background-color: #ced4da; border-radius: 50%; display: inline-block; margin: 0 2px; animation: bounce 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+
+        .faq-selector-container {
+            padding: 15px 20px; border-top: 1px solid var(--border-color);
+            background-color: #F8F9FA; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .faq-select, .category-select {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-family: var(--font-family); font-size: 1em;
+            box-sizing: border-box; transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .faq-select:focus, .category-select:focus {
+             outline: none; border-color: var(--primary-color);
+             box-shadow: 0 0 0 3px rgba(0, 133, 61, 0.25);
+        }
+
+        .faq-select, .category-select {
+            font-weight: 600; color: var(--text-primary); background-color: var(--surface-color); cursor: pointer;
+            -webkit-appearance: none; -moz-appearance: none; appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%208l5%205%205-5z%22%20fill%3D%22%235a646c%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat; background-position: left 15px center; padding-right: 20px;
+        }
+        .faq-select:hover, .category-select:hover { border-color: var(--primary-color); }
+
+        .back-button {
+            background: none; border: 1px solid var(--border-color); color: var(--text-secondary);
+            padding: 8px 12px; border-radius: 8px; cursor: pointer; font-family: var(--font-family);
+            transition: background-color 0.3s, color 0.3s; align-self: flex-start;
+        }
+        .back-button:hover { background-color: #e9ecef; color: var(--text-primary); }
+
+        .form-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+        .form-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+        .form-item:hover {
+            background-color: #f1f1f1;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .form-item i {
+            color: #D32F2F;
+            font-size: 1.8em;
+        }
+        .form-item span {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <img src="https://www.gdp.gov.sa/Style%20Library/Items/images/main-logo-white.png" alt="شعار الجوازات" class="header-logo">
+            <h2>مساعد الجوازات الآلي</h2>
+            <div class="header-date" id="header-date"></div>
+        </div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="faq-selector-container" id="selector-container">
+            </div>
+    </div>
+
+<script>
+    const allData = {
+        faq: {
+            "إجراءات تجديد أو اصدار جواز للمتوفي ولي أمرهم؟": "على الشخص المفوض شرعًا مراجعة جوازات المنطقة.",
+            "هل تعيق المخالفات المرورية إجراءات سفري خارج المملكة؟": "المخالفات المرورية لا تعيق السفر طالما أن الجواز ساري المفعول.",
+            "كيفية رسوم وإصدار وتجديد الجواز السعودي؟": "يمكنك معرفة التفاصيل بالضغط على الرابط: [هنا]",
+            "متى أستلم جوازي بعد رسالة إصداره؟": "يتم الاستلام خلال ثلاث أيام عمل من عملية إتمام الإصدار.",
+            "هل يمكن السفر ببطاقة أحوال منتهية وجواز ساري؟": "طالما الجواز ساري المفعول بالإمكان السفر إلى الخارج.",
+            "كيف أتواصل مع شؤون الموظفين؟": "بإمكانك الاتصال على سنترال المديرية وطلب تحويلك من الموظف لتحويلة شؤون الموظفين.",
+            "مواطنة سعودية متزوجة من مقيم، هل تضاف إليه في أبشر؟": "في هذه الحالة لابد من مراجعة جوازات المنطقة.",
+            "هل يمكن نقل كفالة سائق خاص للزوجة؟": "التعليمات لا تسمح بنقل كفالة السائق على سجل الزوجة.",
+            "على من تقع غرامة تأشيرة التأهيل المنتهية؟": "يلزم مراجعة الجوازات مع مايثبت من التأهيل الشامل.",
+            "ما هو العمر الإلزامي للبصمة للمقيمين؟": "يلزم للمقيمين التبصيم من عمر 6 سنين فما فوق. يمكنك رؤية مواقع التبصيم عبر الرابط التالي: [هنا]",
+            "كيفية تجديد هوية زائر يمني؟": "في حال وجود أي إعلانات رسمية من المديرية العامة للجوازات، سيتم الإعلان عنها عبر القنوات الرسمية.",
+            "هل يمكن تمديد تأشيرة خروج وعودة والمستفيد خارج المملكة؟": "ليس من اختصاص الجوازات ولابد من مراجعة وزارة الخارجية.",
+            "هل يمكن إلغاء بلاغ الهروب بعد 15 يوم؟": "إذا تجاوز 15 يوم، لا يتم إلغاؤه نهائيًا ويحول المقيم إلى قائمة المراقبة ويرحل ويمنع من دخول المملكة.",
+            "عامل انتهت تأشيرة خروجه وعودته، هل يمكنه الرجوع؟": "يمكنه الرجوع على نفس الكفيل ويلزمه تأشيرة جديدة.",
+            "ماهي إجراءات تمديد الزيارة؟": "يمكنك تمديد الزيارة أقصاها 180 يوم عن طريق ابشر. في حال لم يخدمك ابشر، توجه لجوازات المنطقة لعمل الخدمة.",
+            "كيفية إلغاء تأشيرة خروج وعودة؟": "نعم بالإمكان إلغاء تأشيرة خروج وعودة عبر الرابط: [هنا]",
+            "ما إجراءات دخول مولود إلى المملكة؟": "يلزم مراجعة ممثلية المملكة في دولة الأب لإصدار تأشيرة دخول للمولود مع وجود جواز مستقل للمولود.",
+            "ما إجراءات هروب خادمة بتأشيرة زيارة؟": "يلزم مراجعة جوازات المنطقة قسم الزيارة لتقديم بلاغ تغيب عن العمل.",
+            "ما هو وضع المرافقين إذا خرج رب الأسرة ولم يعد؟": "إذا خرج رب الاسرة ولم يعد او توفى يلزم مغادرة المرافقين بمراجعة ادارة الوافدين، إذا لم يستطع صاحب عمل رب الاسرة عمل نهائي لهم.",
+            "مشكلة في هوية زائر يمني، أي جهة يراجع؟": "مراجعة مدير لجنة التصحيح في المناطق للوقوف على تفاصيل المشكلة وعمل الاجراء اللازم.",
+            "نقل الكفالة من شركة للزوجة السعودية؟": "هذا من اختصاص مكتب العمل.",
+            "هل زوجة المواطن معفاة من الرسوم؟": "معفية من رسوم الاقامة إذا حصلت على الاقامة الدائمة وكانت أرملة أو مطلقة.",
+            "هل يمكن للوافد تمديد جوازه؟": "نعم، يمكن لصاحب العمل مراجعة جوازات المنطقة.",
+            "هل يوجد رسوم لتعديل الاسم في هوية مقيم؟": "لا يوجد رسوم للتعديل. الإجراء يلزم إحضار أساس جواز السفر.",
+            "طلب العمرة من اختصاص أي وزارة؟": "من اختصاص وزارة الحج والعمرة.",
+            "هل يمكن تعديل مهنة سائق خاص إلى عامل؟": "التعليمات لا تجيز التعديل على المهن الفردية.",
+            "المبالغ المسددة غير كافية عند تجديد الإقامة؟": "لابد من سداد رسوم الإقامة أولاً ثم المقابل المالي.",
+            "هل يمكن تجديد الإقامة لمدة سنتين؟": "لا يمكن ذلك، أقصى مدة هي 12 شهر.",
+            "هل يمكن تجديد الزيارة لليمنيين والسوريين؟": "يجب أن لا يتجاوز مجموع التمديد 180 يوم، ولكن يمكن التمديد بشكل استثنائي للأخوة اليمنيين والسوريين لأكثر من المدة المسموحة.",
+            "إجراءات اصدار إقامة لمولود داخل المملكة؟": "لابد من استخراج جواز سفر مستقل للمولود لدى السفارة, إحضار شهادة ميلاده وصورة منها, تعبئة نموذج الطلب باسم الطفل + صورتين (4×6). في حالة عدم الاضافة بعد سنة من تاريخ الولادة يغرم بموجب المادة 61 من نظام الإقامة بقيمة 1000 ريال, ويتم السداد عبر نظام سداد الآلي.",
+            "هل يمكن دخول دول الخليج ببطاقة العائلة؟": "سجل الأسرة لا يعتبر وثيقة سفر، يلزم بإصدار جواز سفر مستقل لكل مواطن.",
+            "عند اصدار الإقامة من ابشر يظهر أن الجواز موجود مسبقًا؟": "لابد من طباعة الملاحظة ومراجعة إدارة الجوازات.",
+            "مواقع مراكز الجوازات في جميع المناطق؟": "يمكنك معرفة المواقع والخدمات بالضغط على الرابط: [هنا]",
+            "هل يمكن لحامل تأشيرة زيارة عمرة التنقل بين المناطق؟": "لا يمكنه التنقل بين المناطق الا في حال وجود تصريح من وزارة الحج والعمرة.",
+            "هل يلزم للعاملة الإثيوبية القادمة بزيارة عمل خروج نهائي؟": "لا يلزمها عمل خروج نهائي.",
+            "هل بالإمكان تمديد صلاحية الجواز السعودي؟": "التعليمات لا تسمح ويلزم تجديد الجواز.",
+            "الكفيل لديه مخالفات مرورية، هل يمكنه إصدار خروج وعودة لعامله؟": "المخالفات المرورية المسجلة على سجل الكفيل لا تعيق إجراءات طلب تأشيرة خروج وعودة.",
+            "هل تمديد الزيارة يتم عبر أبشر أم بالمراجعة؟": "يمكنك تمديد تأشيرة الزيارة عبر منصة ابشر وفق التعليمات المحددة للخدمة."
+        },
+        fees: {
+            "إضافة تابع من مواليد المملكة": "الرسوم: مجاناً.",
+            "تـأشيرة خروج نهائي": "الرسوم: مجاناً.",
+            "اصدار تجديد اقامة الطلبة حاملي التأشيرة الدراسية": "الرسوم: مجاناً.",
+            "تمديد تأشيرة الزيارة": "الرسوم: 100 ريال.",
+            "إصدار وتجديد جواز سفر سعودي لمدة خمس سنوات": "الرسوم: 300 ريال.",
+            "إصدار وتجديد جواز سفر سعودي لمدة عشر سنوات": "الرسوم: 600 ريال.",
+            "إصدار تأشيرة خروج وعودة مفردة": "الرسوم: 200 ريال لسفرة واحدة لمدة شهرين كحد اقصى، و100 ريال عن كل شهر اضافي وذلك في حدود مدة سريان الإقامة.",
+            "تأشيرة مرور عبر الأراضي السعودية": "الرسوم: 300 ريال.",
+            "تأشيرة الدخول لمرة واحدة": "الرسوم: 2000 ريال، صالحة لمدة ثلاثة أشهر.",
+            "تأشيرة الدخول المتعدد": "الرسوم: 3000 ريال، صالحة لمدة ستة أشهر.",
+            "إصدار رخصة الاقامة للعمالة المنزلية (مزارع - راعي) للأفراد": "الرسوم: 600 ريال.",
+            "اصدار وتجديد اقامة مرافقين المقيم بعد بلوغ السن القانوني 18 سنة": "الرسوم: 500 ريال.",
+            "إصدار تأشيرة خروج وعودة متعددة": "الرسوم: 500 ريال لعدة سفرات لمدة ثلاثة أشهر كحد اقصى، و 200 ريال عن كل شهر اضافي وذلك في حدود مدة سريان الاقامة.",
+            "إصدار وتجديد إقامة لعمالة الشركات والمؤسسات": "الرسوم: 650 ريال.",
+            "تعديل المهنة": "الرسوم: 1000 ريال.",
+            "إضافة تابع أو مولود خارج المملكة": "الرسوم: 2000 ريال.",
+            "نقل الكفالة للمرة الاولى": "الرسوم: 2000 ريال.",
+            "نقل الكفالة للمرة الثانية": "الرسوم: 4000 ريال.",
+            "نقل الكفالة للمرة الثالثة": "الرسوم: 6000 ريال."
+        },
+        forms: [
+            { name: "طلب تمديد تأشيرة زيارة", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/1/%D8%B7%D9%84%D8%A8%20%D8%AA%D9%85%D8%AF%D9%8A%D8%AF%20%D8%AA%D8%A3%D8%B4%D9%8A%D8%B1%D8%Aة%20%D8%B2%D9%8A%D8%A7%D8%AF%D8%A9.pdf", note: "يجب الطباعة على الوجهين" },
+            { name: "طلب إصدار وتجديد جواز سفر للسعوديين", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/2/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%A7%D8%B5%D8%AF%D8%A7%D8%B1%20%D9%88%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF%20%D8%AC%D9%88%D8%A7%D8%B2%20%D8%B3%D9%81%D8%B1.pdf" },
+            { name: "طلب إصدار وتجديد رخصة إقامة، تأشيرة سفر، نقل خدمات، إضافة تابع، نقل معلومات", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/4/%D8%A3%D8%B3%D8%AA%D9%85%D8%A7%D8%B1%D8%A9%20%D8%B7%D9%84%D8%A8%201.pdf" },
+            { name: "طلب تعديل المعلومات الخاصة بالوافدين المسجلين", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/7/%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%20%D8%A7%D9%84%D9%85%D8%B9%D9%84%D9%88%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B5%D8%A9%20%D8%A8%D8%A7%D9%84%D9%88%D8%A7%D9%81%D8%AF%D9%8A%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D9%84%D9%8A%D9%86.pdf" },
+            { name: "محضر فحص وتدقيق الوثائق للمقيمين", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/8/%D9%85%D8%AD%D8%B6%D8%B1%20%D9%81%D8%AD%D8%B5%20%D9%88%D8%AA%D8%AF%D9%82%D9%8A%D9%82%20%D8%A7%D9%84%D9%88%D8%AB%D8%A7%D8%A6%D9%82%20%D9%84%D9%84%D9%85%D9%82%D9%8A%D9%85%D9%8A%D9%86.pdf" },
+            { name: "القبائل النازحة", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/9/%D8%A7%D9%84%D9%82%D8%A8%D8%A7%D9%8E%D8%A6%D9%84%20%D8%A7%D9%84%D9%86%D8%A7%D8%B2%D8%AD%D8%A9.pdf" },
+            { name: "نموذج بصمة", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/18/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%A8%D8%B5%D9%85%D8%A9.pdf" },
+            { name: "اقرار التواجد", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/19/%D8%A7%D9%82%D8%B1%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%AC%D8%AF.pdf" },
+            { name: "اقرار التحقق من الشخصية للعائلة", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/20/%D8%A7%D9%82%D8%B1%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AA%D8%AD%D9%82%D9%82%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9%20%D9%84%D9%84%D8%B9%D8%A7%D8%A6%D9%84%D8%A9.pdf" },
+            { name: "اقرار التحقق من الشخصية", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/21/%D8%A7%D9%82%D8%B1%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AA%D8%AD%D9%82%D9%82%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9.pdf" },
+            { name: "إقرار وتعهد للشكاوى", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/24/%D8%A5%D9%82%D8%B1%D8%A7%D8%B1%20%D9%88%D8%AA%D8%B9%D9%87%D8%AF%20%D9%84%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%89.pdf" },
+            { name: "طلب تصريح بالسفر للعراق", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/28/%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B5%D8%B1%D9%8A%D8%AD%20%D8%A8%D8%A7%D9%84%D8%B3%D9%81%D8%B1%20%D9%84%D9%84%D8%B9%D8%B1%D8%A7%D9%82.pdf" },
+            { name: "استمارة بلاغ (فقدان - سرقة) الجواز", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/29/%D8%A7%D8%B3%D8%AA%D9%85%D8%A7%D8%B1%D8%A9%20%D8%A8%D9%84%D8%A7%D8%BA%20%20(%D9%81%D9%82%D8%AF%D8%A7%D9%86%20-%20%D8%B3%D8%B1%D9%82%D8%A9)%20%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D8%B2.pdf" },
+            { name: "Acknowledgment and pledge", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/30/Acknowledgment%20and%20pledge.pdf" },
+            { name: "استمارة تسجيل الخصائص الحيوية", url: "https://www.gdp.gov.sa/Ar/ServicesAndProcedures/Lists/Forms/Attachments/31/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%A7%D8%B3%D8%AA%D9%85%D8%A7%D8%B1%D8%A9%20%D8%AA%D8%B3%D8%AC%D9%8A%D9%84%20%D8%AA%D8%AD%D8%AF%D9%8A%D8%AB%20%D8%A7%D9%84%D8%AE%D8%B5%D8%A7%D8%A6%D8%B5%20%D8%A7%D9%84%D8%AD%D9%8A%D9%88%D9%8A%D8%A9%20%D9%85%D8%AD%D8%AF%D8%AB.pdf" }
+        ]
+    };
+
+    const messagesContainer = document.getElementById('chat-messages');
+    const selectorContainer = document.getElementById('selector-container');
+    const headerDateElement = document.getElementById('header-date');
+
+    function speak(text, messageElement) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ar-SA';
+        
+        const icon = messageElement.querySelector('.fa-volume-up');
+
+        utterance.onstart = () => {
+            icon.classList.add('speaking');
+        };
+        utterance.onend = () => {
+            icon.classList.remove('speaking');
+        };
+        utterance.onerror = () => {
+            icon.classList.remove('speaking');
+        };
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function displayAnswer(question, category) {
+        const data = allData[category];
+        let answer = data[question];
+        answer = answer.replace(/\[هنا\]/g, '<a href="https://www.gdp.gov.sa/" target="_blank" rel="noopener noreferrer">هنا</a>');
+
+        const typingIndicator = document.createElement('div');
+        typingIndicator.classList.add('typing-indicator');
+        typingIndicator.innerHTML = '<span></span><span></span><span></span>';
+        messagesContainer.appendChild(typingIndicator);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        setTimeout(() => {
+            typingIndicator.remove();
+            const messageWrapper = document.createElement('div');
+            messageWrapper.classList.add('message', 'bot-message');
+
+            const time = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+
+            messageWrapper.innerHTML = `
+                <div class="message-content">
+                    <div class="message-header"><strong>السؤال:</strong> ${question}</div>
+                    <div class="message-body"><strong>الإجابة:</strong> ${answer}</div>
+                    <div class="message-footer">
+                        <i class="fas fa-volume-up"></i>
+                        <span>إعادة تشغيل الصوت</span>
+                    </div>
+                    <div class="timestamp">${time}</div>
+                </div>
+            `;
+            messagesContainer.appendChild(messageWrapper);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            const footer = messageWrapper.querySelector('.message-footer');
+            const textToSpeak = data[question].replace(/\[هنا\]/g, 'من خلال الرابط');
+            
+            // الربط بالنقرة فقط لضمان التوافق مع سفاري
+            footer.addEventListener('click', () => speak(textToSpeak, messageWrapper));
+            
+            // تم حذف التشغيل التلقائي من هنا
+            // speak(textToSpeak, messageWrapper); 
+            
+        }, 800);
+    }
+
+    function renderQuestionView(category) {
+        selectorContainer.innerHTML = '';
+        const data = allData[category];
+
+        const backButton = document.createElement('button');
+        backButton.className = 'back-button';
+        backButton.innerHTML = '<i class="fas fa-arrow-right"></i> العودة';
+        backButton.onclick = renderCategoryView;
+
+        const selectElement = document.createElement('select');
+        selectElement.className = 'faq-select';
+
+        let defaultOption = document.createElement('option');
+        defaultOption.textContent = 'اختر سؤالاً من القائمة...';
+        defaultOption.disabled = true;
+        defaultOption.selected = true;
+        selectElement.appendChild(defaultOption);
+
+        Object.keys(data).forEach((question, index) => {
+            const option = document.createElement('option');
+            option.textContent = `${index + 1}. ${question}`;
+            option.value = question;
+            selectElement.appendChild(option);
+        });
+
+        selectElement.addEventListener('change', (event) => {
+            if (event.target.value) {
+                displayAnswer(event.target.value, category);
+                event.target.selectedIndex = 0;
+            }
+        });
+
+        selectorContainer.appendChild(backButton);
+        selectorContainer.appendChild(selectElement);
+    }
+
+    function renderFormsView() {
+        selectorContainer.innerHTML = '';
+
+        const backButton = document.createElement('button');
+        backButton.className = 'back-button';
+        backButton.innerHTML = '<i class="fas fa-arrow-right"></i> العودة';
+        backButton.onclick = renderCategoryView;
+
+        const formList = document.createElement('div');
+        formList.className = 'form-list-container';
+
+        allData.forms.forEach(form => {
+            const formItem = document.createElement('a');
+            formItem.className = 'form-item';
+            formItem.href = form.url;
+            if (form.url !== '#') {
+                formItem.setAttribute('download', form.name + '.pdf');
+            }
+            formItem.target = '_blank';
+            formItem.rel = 'noopener noreferrer';
+
+            let noteHTML = form.note ? `<small style="display: block; opacity: 0.7;">(${form.note})</small>` : '';
+
+            formItem.innerHTML = `
+                <i class="fas fa-file-pdf"></i>
+                <div>
+                    <span>${form.name}</span>
+                    ${noteHTML}
+                </div>
+            `;
+            formList.appendChild(formItem);
+        });
+
+        selectorContainer.appendChild(backButton);
+        selectorContainer.appendChild(formList);
+    }
+
+    function renderCategoryView() {
+        selectorContainer.innerHTML = '';
+
+        const categorySelect = document.createElement('select');
+        categorySelect.className = 'category-select';
+
+        let defaultOption = document.createElement('option');
+        defaultOption.textContent = 'اختر القسم الذي تريد الاستفسار عنه...';
+        defaultOption.disabled = true;
+        defaultOption.selected = true;
+        categorySelect.appendChild(defaultOption);
+
+        const categories = {
+            'faq': 'الأسئلة الشائعة',
+            'fees': 'الرسوم',
+            'forms': 'النماذج'
+        };
+
+        for (const key in categories) {
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = categories[key];
+            categorySelect.appendChild(option);
+        }
+
+        categorySelect.addEventListener('change', (event) => {
+            const selectedCategory = event.target.value;
+            if (selectedCategory === 'forms') {
+                renderFormsView();
+            } else if (selectedCategory) {
+                renderQuestionView(selectedCategory);
+            }
+        });
+
+        selectorContainer.appendChild(categorySelect);
+    }
+
+    function initializeChat() {
+        const currentHour = new Date().getHours();
+        const greeting = currentHour < 12 ? 'صباح الخير' : 'مساء الخير';
+        const today = new Date().toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        headerDateElement.textContent = today;
+
+        const welcomeMessage = document.createElement('div');
+        welcomeMessage.classList.add('message', 'bot-message');
+        welcomeMessage.style.animationDelay = '0.2s';
+        welcomeMessage.innerHTML = `<div class="message-content"><div class="message-body"><strong>${greeting}!</strong><br>أنا مساعد الجوازات الآلي، وجاهز للإجابة على استفساراتك. يرجى اختيار القسم للبدء.</div></div>`;
+        messagesContainer.appendChild(welcomeMessage);
+
+        renderCategoryView();
+    }
+
+    document.addEventListener('DOMContentLoaded', initializeChat);
+</script>
+
+</body>
+</html>
